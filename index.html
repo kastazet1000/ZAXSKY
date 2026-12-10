@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZAXSKY SnapTrace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/exifr/dist/full.umd.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: radial-gradient(circle at top, #172236 0%, #090d16 75%);
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 740px;
+      background: rgba(13, 19, 31, 0.96);
+      border: 1px solid #263349;
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 24px 55px rgba(0, 0, 0, 0.65);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-family: "Share Tech Mono", monospace;
+      font-size: 31px;
+      font-weight: 400;
+      letter-spacing: 2.5px;
+      text-transform: uppercase;
+      color: #f43f5e;
+      text-shadow: 2px 0 0 rgba(56, 189, 248, 0.65), 0 0 18px rgba(244, 63, 94, 0.35);
+    }
+    .sub {
+      margin: 0 0 18px;
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .upload-box {
+      border: 2px dashed #3b4b66;
+      border-radius: 10px;
+      padding: 18px;
+      text-align: center;
+      background: #090e1a;
+    }
+    input[type="file"] {
+      color: #e2e8f0;
+      max-width: 100%;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 210px 1fr;
+      gap: 18px;
+      margin-top: 20px;
+      align-items: start;
+    }
+    @media (max-width: 600px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .preview {
+      width: 100%;
+      max-height: 220px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 1px solid #2b3a52;
+      background: #020617;
+    }
+    .info {
+      background: #090e1a;
+      border: 1px solid #1e293b;
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .row {
+      margin-bottom: 10px;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    .row:last-child { margin-bottom: 0; }
+    .label {
+      color: #94a3b8;
+      font-size: 11px;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      display: block;
+    }
+    .val {
+      font-weight: 600;
+      color: #f1f5f9;
+      text-transform: uppercase;
+      word-break: break-word;
+    }
+    .maps-link {
+      display: inline-block;
+      margin-top: 6px;
+      color: #38bdf8;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .maps-link:hover { text-decoration: underline; }
+    .hidden { display: none; }
+    .note {
+      margin-top: 12px;
+      font-size: 12px;
+      color: #fbbf24;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>ZAXSKY SnapTrace</h1>
+    <p class="sub">Pilih foto untuk langsung melihat nama perangkat, waktu, dan koordinat GPS. (Created by Monuhilmuz). Jika Lokasi dan Nama perangkat Tidak muncul berarti Foto tsb dari WhatsApp / Tidak memiliki Metadata</p>
+
+    <div class="upload-box">
+      <input id="fotoInput" type="file" accept="image/*,.heic,.heif" />
+      <div id="statusMsg" class="note hidden"></div>
+    </div>
+
+    <div id="resultArea" class="grid hidden">
+      <img id="previewImg" class="preview" alt="Preview foto" />
+      <div class="info">
+        <div class="row">
+          <span class="label">Nama File</span>
+          <span id="outFile" class="val">-</span>
+        </div>
+        <div class="row">
+          <span class="label">Perangkat</span>
+          <span id="outDevice" class="val">-</span>
+        </div>
+        <div class="row">
+          <span class="label">Waktu Foto</span>
+          <span id="outTime" class="val">-</span>
+        </div>
+        <div class="row">
+          <span class="label">Koordinat GPS</span>
+          <span id="outGps" class="val">-</span>
+          <div id="outMapsWrap"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const fotoInput = document.getElementById("fotoInput");
+    const resultArea = document.getElementById("resultArea");
+    const statusMsg = document.getElementById("statusMsg");
+    const previewImg = document.getElementById("previewImg");
+
+    function setNote(text) {
+      statusMsg.textContent = text;
+      statusMsg.classList.toggle("hidden", !text);
+    }
+
+    function dmsArrayToDecimal(dms, ref) {
+      if (!Array.isArray(dms) || dms.length < 3) return null;
+      const deg = Number(dms[0]);
+      const min = Number(dms[1]);
+      const sec = Number(dms[2]);
+      if ([deg, min, sec].some((n) => Number.isNaN(n))) return null;
+
+      let decimal = Math.abs(deg) + min / 60 + sec / 3600;
+      if (ref === "S" || ref === "W") {
+        decimal = -decimal;
+      }
+      return decimal;
+    }
+
+    async function extractGpsCoords(file, parsedData) {
+      if (
+        parsedData &&
+        typeof parsedData.latitude === "number" &&
+        typeof parsedData.longitude === "number" &&
+        !Number.isNaN(parsedData.latitude) &&
+        !Number.isNaN(parsedData.longitude)
+      ) {
+        return { lat: parsedData.latitude, lon: parsedData.longitude };
+      }
+
+      try {
+        const gpsOnly = await exifr.gps(file);
+        if (
+          gpsOnly &&
+          typeof gpsOnly.latitude === "number" &&
+          typeof gpsOnly.longitude === "number" &&
+          !Number.isNaN(gpsOnly.latitude) &&
+          !Number.isNaN(gpsOnly.longitude)
+        ) {
+          return { lat: gpsOnly.latitude, lon: gpsOnly.longitude };
+        }
+      } catch (_) {
+        // Lanjut cek tag mentah bila ada
+      }
+
+      if (parsedData) {
+        const lat = dmsArrayToDecimal(parsedData.GPSLatitude, parsedData.GPSLatitudeRef);
+        const lon = dmsArrayToDecimal(parsedData.GPSLongitude, parsedData.GPSLongitudeRef);
+        if (typeof lat === "number" && typeof lon === "number") {
+          return { lat, lon };
+        }
+      }
+
+      return null;
+    }
+
+    fotoInput.addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      setNote("");
+      resultArea.classList.remove("hidden");
+      previewImg.src = URL.createObjectURL(file);
+
+      document.getElementById("outFile").textContent = file.name;
+      document.getElementById("outDevice").textContent = "MEMBACA...";
+      document.getElementById("outTime").textContent = "MEMBACA...";
+      document.getElementById("outGps").textContent = "MEMBACA...";
+      document.getElementById("outMapsWrap").innerHTML = "";
+
+      try {
+        const data = await exifr.parse(file, { gps: true });
+
+        if (!data) {
+          document.getElementById("outDevice").textContent = "TIDAK ADA METADATA EXIF";
+          document.getElementById("outTime").textContent = "-";
+          document.getElementById("outGps").textContent = "TIDAK DITEMUKAN";
+          return;
+        }
+
+        const device = [data.Make, data.Model].filter(Boolean).join(" ") || "TIDAK DIKETAHUI";
+        const rawTime = data.DateTimeOriginal || data.CreateDate;
+        const waktu = rawTime ? new Date(rawTime).toLocaleString("id-ID") : "TIDAK DIKETAHUI";
+
+        document.getElementById("outDevice").textContent = device;
+        document.getElementById("outTime").textContent = waktu;
+
+        const coords = await extractGpsCoords(file, data);
+        if (coords) {
+          const lat = coords.lat.toFixed(6);
+          const lon = coords.lon.toFixed(6);
+          const mapsUrl = `https://www.google.com/maps?q=${lat},${lon}`;
+          document.getElementById("outGps").textContent = `${lat}, ${lon}`;
+          document.getElementById("outMapsWrap").innerHTML =
+            `<a class="maps-link" href="${mapsUrl}" target="_blank" rel="noopener noreferrer">BUKA DI GOOGLE MAPS</a>`;
+        } else {
+          document.getElementById("outGps").textContent = "METADATA GPS TIDAK DITEMUKAN";
+        }
+      } catch (err) {
+        document.getElementById("outDevice").textContent = "GAGAL MEMBACA METADATA";
+        document.getElementById("outTime").textContent = "-";
+        document.getElementById("outGps").textContent = "-";
+        setNote("Catatan: Beberapa format gambar atau file yang sudah dihapus metadatanya tidak bisa dibaca.");
+      }
+    });
+  </script>
+</body>
+</html>
