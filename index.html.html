@@ -1,0 +1,1106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Program Arah Qiblat By Monuhilmuz</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* Pengaturan font dasar & pola geometris halus */
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #061210;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(16, 185, 129, 0.14), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(245, 158, 11, 0.10), transparent 45%),
+        linear-gradient(180deg, #071714 0%, #040d0b 100%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+
+    /* Animasi jarum kompas yang halus */
+    #qiblaNeedleGroup {
+      transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-origin: 180px 180px;
+    }
+
+    #compassDialGroup {
+      transition: transform 0.25s ease-out;
+      transform-origin: 180px 180px;
+    }
+
+    /* Kustomisasi scrollbar dropdown */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0a1f1c;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #10b981;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- Container Utama -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-10">
+
+    <!-- Header Aplikasi -->
+    <header class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-950/90 via-teal-950/90 to-slate-900/90 border border-emerald-500/25 p-6 sm:p-8 shadow-2xl mb-8">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold tracking-wider uppercase mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            KALKULATOR HISAB & KOMPAS QIBLAT NUSANTARA
+          </div>
+          <h1 class="text-2xl sm:text-4xl font-black tracking-tight text-white uppercase">
+            Program Arah Qiblat <span class="text-transparent bg-clip-text bg-gradient-to-r from-emerald-400 to-amber-300">By Monuhilmuz</span>
+          </h1>
+          <p class="mt-2 text-sm sm:text-base text-slate-300 max-w-2xl">
+            Penentuan sudut azimuth qiblat seluruh wilayah Indonesia dengan prioritas utama <strong class="text-emerald-300">Serang & Provinsi Banten</strong>. Nilai kompas dibulatkan ke derajat terdekat agar mudah dibaca.
+          </p>
+        </div>
+
+        <!-- Badge Prioritas Serang -->
+        <div class="shrink-0 rounded-2xl bg-black/40 border border-amber-400/30 px-4 py-3 text-left md:text-right">
+          <div class="text-[11px] font-bold tracking-widest text-amber-300 uppercase">ACUAN UTAMA DEFAULT</div>
+          <div class="text-lg font-extrabold text-white uppercase">SERANG, BANTEN</div>
+          <div class="text-xs font-semibold text-emerald-400 uppercase">KOMPAS BULAT: 295°</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Notifikasi Pesan (Pengganti alert) -->
+    <div id="statusToast" class="hidden mb-6 rounded-2xl px-4 py-3 text-sm font-semibold uppercase tracking-wide border transition-all"></div>
+
+    <!-- Grid Utama: Panel Input/Lokasi (Kiri) & Kompas + Hasil (Kanan) -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
+
+      <!-- KOLOM KIRI: Pemilih Wilayah & Koordinat -->
+      <section class="lg:col-span-5 space-y-6">
+
+        <!-- Kartu Pilih Kota / Kabupaten -->
+        <div class="rounded-3xl bg-slate-900/80 border border-emerald-500/20 p-5 sm:p-6 shadow-xl backdrop-blur">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="text-base font-extrabold text-white uppercase tracking-wide flex items-center gap-2">
+              <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              PILIH DAERAH INDONESIA
+            </h2>
+            <button id="btnResetSerang" type="button" class="text-xs font-bold uppercase px-3 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-400/30 transition">
+              SERANG (295°)
+            </button>
+          </div>
+
+          <!-- Tombol Cepat Wilayah Banten -->
+          <div class="mb-4">
+            <div class="text-[11px] font-bold text-amber-300 uppercase tracking-wider mb-2">
+              PINTASAN CEPAT BANTEN:
+            </div>
+            <div class="flex flex-wrap gap-2" id="bantenQuickButtons"></div>
+          </div>
+
+          <!-- Pencarian & Dropdown Kota -->
+          <div class="space-y-3">
+            <div>
+              <label for="searchCityInput" class="block text-xs font-bold text-slate-300 uppercase mb-1.5">
+                CARI KOTA / KABUPATEN / PROVINSI
+              </label>
+              <div class="relative">
+                <input
+                  id="searchCityInput"
+                  type="text"
+                  placeholder="KETIK SERANG, PANDEGLANG, JAKARTA, SURABAYA..."
+                  class="w-full rounded-2xl bg-slate-950/90 border border-slate-700 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/30 px-4 py-3 text-sm text-white placeholder-slate-500 uppercase font-semibold outline-none transition"
+                />
+                <button
+                  id="btnClearSearch"
+                  type="button"
+                  title="Hapus pencarian"
+                  class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-slate-800"
+                >
+                  HAPUS
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label for="citySelect" class="block text-xs font-bold text-slate-300 uppercase mb-1.5">
+                DAFTAR WILAYAH (<span id="cityCountBadge">0</span> LOKASI)
+              </label>
+              <select
+                id="citySelect"
+                class="w-full rounded-2xl bg-slate-950/90 border border-emerald-500/30 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/30 px-4 py-3.5 text-sm font-bold text-white uppercase outline-none transition cursor-pointer"
+              ></select>
+            </div>
+          </div>
+
+          <!-- Tombol GPS Lokasi Saat Ini -->
+          <div class="mt-4 pt-4 border-t border-slate-800">
+            <button
+              id="btnGpsLocation"
+              type="button"
+              class="w-full flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 active:scale-[0.99] text-white font-extrabold text-xs sm:text-sm uppercase tracking-wider py-3.5 px-4 shadow-lg shadow-emerald-950/60 transition cursor-pointer"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 2v3m0 14v3m10-10h-3M5 12H2" />
+              </svg>
+              GUNAKAN LOKASI GPS SAYA SEKARANG
+            </button>
+          </div>
+        </div>
+
+        <!-- Kartu Input Koordinat Manual -->
+        <div class="rounded-3xl bg-slate-900/80 border border-slate-800 p-5 sm:p-6 shadow-xl backdrop-blur">
+          <h2 class="text-sm font-extrabold text-white uppercase tracking-wide mb-3 flex items-center gap-2">
+            <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+            </svg>
+            KOORDINAT MANUAL (OPSIONAL)
+          </h2>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="inputLat" class="block text-[11px] font-bold text-slate-400 uppercase mb-1">
+                LINTANG (LATITUDE)
+              </label>
+              <input
+                id="inputLat"
+                type="number"
+                step="any"
+                placeholder="-6.1104"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 px-3.5 py-2.5 text-sm font-bold text-white uppercase outline-none"
+              />
+            </div>
+            <div>
+              <label for="inputLon" class="block text-[11px] font-bold text-slate-400 uppercase mb-1">
+                BUJUR (LONGITUDE)
+              </label>
+              <input
+                id="inputLon"
+                type="number"
+                step="any"
+                placeholder="106.1640"
+                class="w-full rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 px-3.5 py-2.5 text-sm font-bold text-white uppercase outline-none"
+              />
+            </div>
+          </div>
+
+          <button
+            id="btnCalculateCustom"
+            type="button"
+            class="mt-3 w-full rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-amber-300 font-extrabold text-xs uppercase tracking-wider py-3 px-4 transition cursor-pointer"
+          >
+            HITUNG DARI KOORDINAT MANUAL
+          </button>
+        </div>
+
+      </section>
+
+      <!-- KOLOM KANAN: Kompas Visual & Panel Hasil Perhitungan -->
+      <section class="lg:col-span-7 space-y-6">
+
+        <!-- Kartu Utama Kompas & Sudut Qiblat Dibulatkan -->
+        <div class="rounded-3xl bg-gradient-to-b from-slate-900/95 to-emerald-950/40 border border-emerald-500/30 p-6 sm:p-8 shadow-2xl">
+
+          <!-- Header Lokasi Aktif -->
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-5 border-b border-slate-800/90">
+            <div>
+              <span id="outCategoryBadge" class="inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30 mb-1.5">
+                WILAYAH PRIORITAS BANTEN
+              </span>
+              <h2 id="outLocationName" class="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+                KOTA SERANG, BANTEN
+              </h2>
+              <p id="outCoordinatesText" class="text-xs font-bold text-slate-400 uppercase mt-0.5">
+                KOORDINAT: 6.1104° LS, 106.1640° BT
+              </p>
+            </div>
+
+            <!-- Tombol Sensor Kompas HP -->
+            <button
+              id="btnDeviceCompass"
+              type="button"
+              class="self-start sm:self-center inline-flex items-center gap-2 rounded-2xl bg-slate-800/90 hover:bg-emerald-900/60 border border-emerald-500/30 px-3.5 py-2.5 text-xs font-extrabold text-emerald-300 uppercase tracking-wide transition cursor-pointer"
+            >
+              <span id="sensorDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+              <span id="sensorBtnLabel">SENSOR KOMPAS HP: OFF</span>
+            </button>
+          </div>
+
+          <!-- Area Kompas Visual + Hero Angka Bulat -->
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center py-6">
+
+            <!-- Dial Kompas SVG -->
+            <div class="md:col-span-7 flex flex-col items-center justify-center">
+              <div class="relative w-full max-w-[330px] aspect-square flex items-center justify-center">
+                <svg id="qiblaCompassSvg" viewBox="0 0 360 360" class="w-full h-full drop-shadow-[0_12px_30px_rgba(16,185,129,0.22)]">
+                  <defs>
+                    <radialGradient id="dialBg" cx="50%" cy="50%" r="50%">
+                      <stop offset="0%" stop-color="#0f2924" />
+                      <stop offset="75%" stop-color="#081715" />
+                      <stop offset="100%" stop-color="#040d0b" />
+                    </radialGradient>
+                    <linearGradient id="needleGold" x1="0%" y1="0%" x2="0%" y2="100%">
+                      <stop offset="0%" stop-color="#fbbf24" />
+                      <stop offset="100%" stop-color="#d97706" />
+                    </linearGradient>
+                  </defs>
+
+                  <!-- Lingkaran Luar Bingkai -->
+                  <circle cx="180" cy="180" r="172" fill="url(#dialBg)" stroke="#10b981" stroke-opacity="0.35" stroke-width="3" />
+                  <circle cx="180" cy="180" r="158" fill="none" stroke="#334155" stroke-width="1" stroke-dasharray="3 3" />
+
+                  <!-- Grup Dial yang bisa berputar jika sensor HP aktif -->
+                  <g id="compassDialGroup">
+                    <!-- Ticks derajat 0-360 akan digenerate via JS -->
+                    <g id="compassTicks"></g>
+
+                    <!-- Label Mata Angin Utama -->
+                    <text x="180" y="42" text-anchor="middle" fill="#ef4444" font-size="16" font-weight="900">U (0°)</text>
+                    <text x="320" y="185" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="800">T (90°)</text>
+                    <text x="180" y="330" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="800">S (180°)</text>
+                    <text x="42" y="185" text-anchor="middle" fill="#cbd5e1" font-size="14" font-weight="800">B (270°)</text>
+
+                    <!-- Label Sudut Tengah -->
+                    <text x="276" y="88" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">TL 45°</text>
+                    <text x="276" y="280" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">TG 135°</text>
+                    <text x="84" y="280" text-anchor="middle" fill="#64748b" font-size="10" font-weight="700">BD 225°</text>
+                    <text x="84" y="88" text-anchor="middle" fill="#34d399" font-size="10" font-weight="800">BL 315°</text>
+
+                    <!-- Jarum Arah Qiblat (Berputar sesuai derajat qiblat bulat) -->
+                    <g id="qiblaNeedleGroup">
+                      <!-- Garis Pancaran Qiblat -->
+                      <line x1="180" y1="180" x2="180" y2="30" stroke="#fbbf24" stroke-width="3" stroke-dasharray="5 3" stroke-opacity="0.7" />
+                      <!-- Jarum Utama Menunjuk Ka'bah -->
+                      <polygon points="180,26 169,180 191,180" fill="url(#needleGold)" />
+                      <!-- Ekor Jarum -->
+                      <polygon points="180,315 173,180 187,180" fill="#1e293b" stroke="#475569" stroke-width="1" />
+                      <!-- Ikon Ka'bah Kecil di Ujung Jarum -->
+                      <rect x="171" y="12" width="18" height="18" rx="3" fill="#090d16" stroke="#fbbf24" stroke-width="2" />
+                      <line x1="171" y1="17" x2="189" y2="17" stroke="#fbbf24" stroke-width="1.5" />
+                    </g>
+                  </g>
+
+                  <!-- Poros Tengah Kompas -->
+                  <circle cx="180" cy="180" r="34" fill="#061210" stroke="#10b981" stroke-width="2.5" />
+                  <text id="compassCenterDeg" x="180" y="185" text-anchor="middle" fill="#fbbf24" font-size="18" font-weight="900">295°</text>
+                </svg>
+              </div>
+              <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider text-center mt-2">
+                JARUM EMAS MENUNJUK LANGSUNG KE ARAH KA'BAH
+              </p>
+            </div>
+
+            <!-- Hero Readout Angka Dibulatkan -->
+            <div class="md:col-span-5 space-y-4">
+              <div class="rounded-2xl bg-black/50 border border-amber-400/35 p-5 text-center md:text-left">
+                <div class="text-xs font-extrabold text-amber-300 uppercase tracking-widest">
+                  ARAH KOMPAS QIBLAT (BULAT)
+                </div>
+                <div class="mt-1 flex items-baseline justify-center md:justify-start gap-2">
+                  <span id="outRoundedDegree" class="text-6xl sm:text-7xl font-black text-white tracking-tight">
+                    295°
+                  </span>
+                  <span class="text-sm font-extrabold text-emerald-400 uppercase">
+                    UTARA SEJATI
+                  </span>
+                </div>
+                <div id="outExactDecimal" class="mt-2 text-xs font-bold text-slate-400 uppercase">
+                  NILAI PRESISI ASLI: 295.31° (DIBULATKAN KE 295°)
+                </div>
+              </div>
+
+              <!-- Panduan Singkat Arah -->
+              <div class="rounded-2xl bg-emerald-950/50 border border-emerald-500/25 p-4">
+                <div class="text-[11px] font-extrabold text-emerald-300 uppercase tracking-wider mb-1">
+                  ARAH MATA ANGIN
+                </div>
+                <div id="outCardinalDirection" class="text-base font-black text-white uppercase">
+                  BARAT-BARAT LAUT (WNW)
+                </div>
+                <p id="outPracticalGuide" class="text-xs text-slate-300 uppercase font-semibold mt-1.5 leading-relaxed">
+                  DARI ARAH BARAT (270°), GESER 25° KE ARAH UTARA.
+                </p>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Grid 4 Kartu Detail Skala Kompas (2-Digit, Kuadran 1-90, Jarak) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-4 border-t border-slate-800/90">
+
+            <!-- Kartu 1: Kompas 2 Digit -->
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                SKALA KOMPAS 2-DIGIT
+              </div>
+              <div id="outTwoDigit" class="text-2xl font-black text-emerald-400 uppercase mt-1">
+                29 (RENTANG 290°–299°)
+              </div>
+              <div class="text-[11px] font-semibold text-slate-400 uppercase mt-1">
+                UNTUK ALAT / KOMPAS FORMAT 2 ANGKA
+              </div>
+            </div>
+
+            <!-- Kartu 2: Kompas Kuadran 1-90 (Dari Barat ke Utara) -->
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                KOMPAS KUADRAN 1–90° (BARAT)
+              </div>
+              <div id="outQuadrantWest" class="text-2xl font-black text-amber-300 uppercase mt-1">
+                B 25° U (W 25° N)
+              </div>
+              <div id="outQuadrantWestDesc" class="text-[11px] font-semibold text-slate-400 uppercase mt-1">
+                25° DARI BARAT KE ARAH UTARA
+              </div>
+            </div>
+
+            <!-- Kartu 3: Kompas Kuadran 1-90 (Dari Utara ke Barat) -->
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                KOMPAS KUADRAN 1–90° (UTARA)
+              </div>
+              <div id="outQuadrantNorth" class="text-2xl font-black text-teal-300 uppercase mt-1">
+                U 65° B (N 65° W)
+              </div>
+              <div id="outQuadrantNorthDesc" class="text-[11px] font-semibold text-slate-400 uppercase mt-1">
+                65° DARI UTARA KE ARAH BARAT
+              </div>
+            </div>
+
+            <!-- Kartu 4: Jarak ke Ka'bah -->
+            <div class="rounded-2xl bg-slate-950/80 border border-slate-800 p-4">
+              <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                JARAK KE KA'BAH (MEKKAH)
+              </div>
+              <div id="outDistanceKm" class="text-2xl font-black text-white uppercase mt-1">
+                7.848 KM
+              </div>
+              <div class="text-[11px] font-semibold text-slate-400 uppercase mt-1">
+                TITIK KA'BAH: 21.4225° LU, 39.8262° BT
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Tabel Perbandingan Cepat Wilayah Banten & Kota Besar Indonesia -->
+        <div class="rounded-3xl bg-slate-900/80 border border-slate-800 p-5 sm:p-6 shadow-xl">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+            <h3 class="text-sm font-extrabold text-white uppercase tracking-wide">
+              RINGKASAN KOMPAS BULAT BANTEN & KOTA UTAMA INDONESIA
+            </h3>
+            <span class="text-[11px] font-bold text-emerald-400 uppercase">
+              KLIK BARIS UNTUK MEMILIH LOKASI
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-2xl border border-slate-800">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-950 text-[11px] font-extrabold text-slate-300 uppercase border-b border-slate-800">
+                  <th class="py-3 px-4">WILAYAH / KOTA</th>
+                  <th class="py-3 px-4">PROVINSI</th>
+                  <th class="py-3 px-4 text-center">KOMPAS BULAT</th>
+                  <th class="py-3 px-4 text-center">KUADRAN 1–90°</th>
+                </tr>
+              </thead>
+              <tbody id="referenceTableBody" class="divide-y divide-slate-800/80 text-xs font-bold uppercase"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="mt-10 pt-6 border-t border-slate-800/80 text-center text-xs font-bold text-slate-400 uppercase tracking-wider">
+      PROGRAM ARAH QIBLAT BY MONUHILMUZ &bull; PRIORITAS SERANG BANTEN &amp; SELURUH INDONESIA
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * PROGRAM ARAH QIBLAT BY MONUHILMUZ
+     * Logika Perhitungan Trigonometri Bola (Great Circle Azimuth)
+     * Prioritas Wilayah: Serang & Provinsi Banten, serta seluruh wilayah Indonesia.
+     */
+
+    // Koordinat Presisi Ka'bah, Masjidil Haram, Mekkah
+    const KAABA_LAT = 21.422487;
+    const KAABA_LON = 39.826206;
+
+    // Database Kota & Kabupaten (Serang & Banten diprioritaskan di paling atas)
+    const INDONESIA_LOCATIONS = [
+      // === WILAYAH PRIORITAS: BANTEN ===
+      { id: "serang-kota", name: "KOTA SERANG", province: "BANTEN", lat: -6.1104, lon: 106.1640, priority: true },
+      { id: "serang-kab", name: "KABUPATEN SERANG (CIRUAS)", province: "BANTEN", lat: -6.1167, lon: 106.2450, priority: true },
+      { id: "serang-anyer", name: "ANYER / CINANGKA (SERANG BARAT)", province: "BANTEN", lat: -6.0715, lon: 105.8845, priority: true },
+      { id: "pandeglang", name: "PANDEGLANG (PUSAT KOTA)", province: "BANTEN", lat: -6.3089, lon: 106.1067, priority: true },
+      { id: "pandeglang-labuan", name: "LABUAN / PANIMBANG (PANDEGLANG)", province: "BANTEN", lat: -6.3742, lon: 105.8294, priority: true },
+      { id: "pandeglang-ujungkulon", name: "UJUNG KULON / SUMUR (PANDEGLANG)", province: "BANTEN", lat: -6.6667, lon: 105.5833, priority: true },
+      { id: "cilegon", name: "KOTA CILEGON", province: "BANTEN", lat: -6.0025, lon: 106.0111, priority: true },
+      { id: "lebak", name: "RANGKASBITUNG (LEBAK)", province: "BANTEN", lat: -6.3592, lon: 106.2494, priority: true },
+      { id: "tangerang-kota", name: "KOTA TANGERANG", province: "BANTEN", lat: -6.1702, lon: 106.6403, priority: true },
+      { id: "tangerang-kab", name: "TIGARAKSA (KAB. TANGERANG)", province: "BANTEN", lat: -6.2654, lon: 106.4716, priority: true },
+      { id: "tangsel", name: "KOTA TANGERANG SELATAN", province: "BANTEN", lat: -6.2886, lon: 106.7179, priority: true },
+
+      // === DKI JAKARTA & JAWA BARAT ===
+      { id: "jakarta", name: "DKI JAKARTA (MONAS)", province: "DKI JAKARTA", lat: -6.1754, lon: 106.8272, priority: false },
+      { id: "bogor", name: "KOTA BOGOR", province: "JAWA BARAT", lat: -6.5971, lon: 106.8060, priority: false },
+      { id: "depok", name: "KOTA DEPOK", province: "JAWA BARAT", lat: -6.4025, lon: 106.7942, priority: false },
+      { id: "bekasi", name: "KOTA BEKASI", province: "JAWA BARAT", lat: -6.2383, lon: 106.9756, priority: false },
+      { id: "bandung", name: "KOTA BANDUNG", province: "JAWA BARAT", lat: -6.9175, lon: 107.6191, priority: false },
+      { id: "cirebon", name: "KOTA CIREBON", province: "JAWA BARAT", lat: -6.7320, lon: 108.5523, priority: false },
+      { id: "tasikmalaya", name: "KOTA TASIKMALAYA", province: "JAWA BARAT", lat: -7.3274, lon: 108.2207, priority: false },
+      { id: "sukabumi", name: "KOTA SUKABUMI", province: "JAWA BARAT", lat: -6.9277, lon: 106.9300, priority: false },
+
+      // === JAWA TENGAH, DIY & JAWA TIMUR ===
+      { id: "semarang", name: "KOTA SEMARANG", province: "JAWA TENGAH", lat: -6.9667, lon: 110.4167, priority: false },
+      { id: "surakarta", name: "KOTA SURAKARTA (SOLO)", province: "JAWA TENGAH", lat: -7.5755, lon: 110.8243, priority: false },
+      { id: "purwokerto", name: "PURWOKERTO (BANYUMAS)", province: "JAWA TENGAH", lat: -7.4243, lon: 109.2302, priority: false },
+      { id: "yogyakarta", name: "KOTA YOGYAKARTA", province: "DI YOGYAKARTA", lat: -7.7956, lon: 110.3695, priority: false },
+      { id: "surabaya", name: "KOTA SURABAYA", province: "JAWA TIMUR", lat: -7.2575, lon: 112.7521, priority: false },
+      { id: "malang", name: "KOTA MALANG", province: "JAWA TIMUR", lat: -7.9666, lon: 112.6326, priority: false },
+      { id: "kediri", name: "KOTA KEDIRI", province: "JAWA TIMUR", lat: -7.8480, lon: 112.0178, priority: false },
+      { id: "banyuwangi", name: "BANYUWANGI", province: "JAWA TIMUR", lat: -8.2192, lon: 114.3691, priority: false },
+
+      // === SUMATERA ===
+      { id: "banda-aceh", name: "KOTA BANDA ACEH", province: "ACEH", lat: 5.5483, lon: 95.3238, priority: false },
+      { id: "medan", name: "KOTA MEDAN", province: "SUMATERA UTARA", lat: 3.5952, lon: 98.6722, priority: false },
+      { id: "padang", name: "KOTA PADANG", province: "SUMATERA BARAT", lat: -0.9471, lon: 100.4172, priority: false },
+      { id: "pekanbaru", name: "KOTA PEKANBARU", province: "RIAU", lat: 0.5071, lon: 101.4478, priority: false },
+      { id: "tanjungpinang", name: "KOTA TANJUNGPINANG", province: "KEPULAUAN RIAU", lat: 0.9186, lon: 104.4665, priority: false },
+      { id: "batam", name: "KOTA BATAM", province: "KEPULAUAN RIAU", lat: 1.0456, lon: 104.0305, priority: false },
+      { id: "jambi", name: "KOTA JAMBI", province: "JAMBI", lat: -1.6101, lon: 103.6131, priority: false },
+      { id: "bengkulu", name: "KOTA BENGKULU", province: "BENGKULU", lat: -3.7928, lon: 102.2608, priority: false },
+      { id: "palembang", name: "KOTA PALEMBANG", province: "SUMATERA SELATAN", lat: -2.9761, lon: 104.7754, priority: false },
+      { id: "pangkalpinang", name: "KOTA PANGKALPINANG", province: "KEP. BANGKA BELITUNG", lat: -2.1316, lon: 106.1169, priority: false },
+      { id: "bandar-lampung", name: "KOTA BANDAR LAMPUNG", province: "LAMPUNG", lat: -5.3971, lon: 105.2668, priority: false },
+
+      // === BALI & NUSA TENGGARA ===
+      { id: "denpasar", name: "KOTA DENPASAR", province: "BALI", lat: -8.6705, lon: 115.2126, priority: false },
+      { id: "mataram", name: "KOTA MATARAM", province: "NUSA TENGGARA BARAT", lat: -8.5833, lon: 116.1167, priority: false },
+      { id: "kupang", name: "KOTA KUPANG", province: "NUSA TENGGARA TIMUR", lat: -10.1772, lon: 123.6070, priority: false },
+
+      // === KALIMANTAN ===
+      { id: "pontianak", name: "KOTA PONTIANAK", province: "KALIMANTAN BARAT", lat: -0.0263, lon: 109.3425, priority: false },
+      { id: "palangkaraya", name: "KOTA PALANGKA RAYA", province: "KALIMANTAN TENGAH", lat: -2.2136, lon: 113.9108, priority: false },
+      { id: "banjarmasin", name: "KOTA BANJARMASIN", province: "KALIMANTAN SELATAN", lat: -3.3186, lon: 114.5944, priority: false },
+      { id: "samarinda", name: "KOTA SAMARINDA", province: "KALIMANTAN TIMUR", lat: -0.5022, lon: 117.1536, priority: false },
+      { id: "balikpapan", name: "KOTA BALIKPAPAN", province: "KALIMANTAN TIMUR", lat: -1.2379, lon: 116.8529, priority: false },
+      { id: "ikn", name: "IBU KOTA NUSANTARA (IKN)", province: "KALIMANTAN TIMUR", lat: -0.9730, lon: 116.7088, priority: false },
+      { id: "tanjungselor", name: "TANJUNG SELOR", province: "KALIMANTAN UTARA", lat: 2.8375, lon: 117.3653, priority: false },
+
+      // === SULAWESI ===
+      { id: "makassar", name: "KOTA MAKASSAR", province: "SULAWESI SELATAN", lat: -5.1477, lon: 119.4327, priority: false },
+      { id: "mamuju", name: "MAMUJU", province: "SULAWESI BARAT", lat: -2.6748, lon: 118.8885, priority: false },
+      { id: "palu", name: "KOTA PALU", province: "SULAWESI TENGAH", lat: -0.9003, lon: 119.8780, priority: false },
+      { id: "kendari", name: "KOTA KENDARI", province: "SULAWESI TENGGARA", lat: -3.9985, lon: 122.5129, priority: false },
+      { id: "gorontalo", name: "KOTA GORONTALO", province: "GORONTALO", lat: 0.5435, lon: 123.0568, priority: false },
+      { id: "manado", name: "KOTA MANADO", province: "SULAWESI UTARA", lat: 1.4748, lon: 124.8421, priority: false },
+
+      // === MALUKU & PAPUA ===
+      { id: "ambon", name: "KOTA AMBON", province: "MALUKU", lat: -3.6954, lon: 128.1814, priority: false },
+      { id: "sofifi", name: "SOFIFI / TERNATE", province: "MALUKU UTARA", lat: 0.7893, lon: 127.3770, priority: false },
+      { id: "manokwari", name: "MANOKWARI", province: "PAPUA BARAT", lat: -0.8615, lon: 134.0620, priority: false },
+      { id: "sorong", name: "KOTA SORONG", province: "PAPUA BARAT DAYA", lat: -0.8762, lon: 131.2558, priority: false },
+      { id: "nabire", name: "NABIRE", province: "PAPUA TENGAH", lat: -3.3667, lon: 135.5000, priority: false },
+      { id: "jayawijaya", name: "WAMENA (JAYAWIJAYA)", province: "PAPUA PEGUNUNGAN", lat: -4.0981, lon: 138.9491, priority: false },
+      { id: "merauke", name: "MERAUKE", province: "PAPUA SELATAN", lat: -8.4932, lon: 140.4018, priority: false },
+      { id: "jayapura", name: "KOTA JAYAPURA", province: "PAPUA", lat: -2.5916, lon: 140.6690, priority: false }
+    ];
+
+    // State aplikasi
+    let currentLocation = INDONESIA_LOCATIONS[0]; // Default: Kota Serang, Banten
+    let currentRoundedAzimuth = 295;
+    let isSensorActive = false;
+    let deviceHeading = 0;
+
+    /**
+     * Konversi derajat ke radian & sebaliknya
+     */
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const toDeg = (rad) => (rad * 180) / Math.PI;
+
+    /**
+     * Menghitung Azimuth Qiblat & Jarak ke Ka'bah menggunakan Trigonometri Bola
+     */
+    function calculateQibla(lat, lon) {
+      const phi1 = toRad(lat);
+      const phi2 = toRad(KAABA_LAT);
+      const deltaLambda = toRad(KAABA_LON - lon);
+
+      const y = Math.sin(deltaLambda) * Math.cos(phi2);
+      const x =
+        Math.cos(phi1) * Math.sin(phi2) -
+        Math.sin(phi1) * Math.cos(phi2) * Math.cos(deltaLambda);
+
+      let bearing = toDeg(Math.atan2(y, x));
+      bearing = (bearing + 360) % 360;
+
+      // Pembulatan kompas ke bilangan bulat terdekat (contoh: Serang 295.31 -> 295)
+      let rounded = Math.round(bearing);
+      if (rounded === 360) rounded = 0;
+
+      // Hitung jarak Great Circle (Haversine) dalam km
+      const R = 6371;
+      const dLat = phi2 - phi1;
+      const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(phi1) * Math.cos(phi2) *
+        Math.sin(deltaLambda / 2) * Math.sin(deltaLambda / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      const distanceKm = Math.round(R * c);
+
+      return {
+        exact: bearing,
+        rounded: rounded,
+        distanceKm: distanceKm
+      };
+    }
+
+    /**
+     * Mendapatkan label arah mata angin dari sudut bulat
+     */
+    function getCardinalInfo(deg) {
+      const directions = [
+        { min: 349, max: 360, label: "UTARA (N)" },
+        { min: 0, max: 11, label: "UTARA (N)" },
+        { min: 12, max: 33, label: "UTARA-TIMUR LAUT (NNE)" },
+        { min: 34, max: 56, label: "TIMUR LAUT (NE)" },
+        { min: 57, max: 78, label: "TIMUR-TIMUR LAUT (ENE)" },
+        { min: 79, max: 101, label: "TIMUR (E)" },
+        { min: 102, max: 123, label: "TIMUR-TENGGARA (ESE)" },
+        { min: 124, max: 146, label: "TENGGARA (SE)" },
+        { min: 147, max: 168, label: "SELATAN-TENGGARA (SSE)" },
+        { min: 169, max: 191, label: "SELATAN (S)" },
+        { min: 192, max: 213, label: "SELATAN-BARAT DAYA (SSW)" },
+        { min: 214, max: 236, label: "BARAT DAYA (SW)" },
+        { min: 237, max: 258, label: "BARAT-BARAT DAYA (WSW)" },
+        { min: 259, max: 281, label: "BARAT (W)" },
+        { min: 282, max: 303, label: "BARAT-BARAT LAUT (WNW)" },
+        { min: 304, max: 326, label: "BARAT LAUT (NW)" },
+        { min: 327, max: 348, label: "UTARA-BARAT LAUT (NNW)" }
+      ];
+      const match = directions.find((d) => deg >= d.min && deg <= d.max);
+      return match ? match.label : "BARAT-BARAT LAUT (WNW)";
+    }
+
+    /**
+     * Format Kuadran 1-90 derajat berdasarkan sudut bulat
+     */
+    function getQuadrantFormats(roundedDeg) {
+      if (roundedDeg >= 270 && roundedDeg <= 360) {
+        const fromWest = roundedDeg - 270;
+        const fromNorth = 360 - roundedDeg;
+        return {
+          westStr: `B ${fromWest}° U (W ${fromWest}° N)`,
+          westDesc: `${fromWest}° DARI BARAT KE ARAH UTARA`,
+          northStr: `U ${fromNorth}° B (N ${fromNorth}° W)`,
+          northDesc: `${fromNorth}° DARI UTARA KE ARAH BARAT`,
+          guide: `DARI ARAH BARAT (270°), PUTAR ${fromWest}° KE ARAH UTARA.`
+        };
+      } else if (roundedDeg >= 180 && roundedDeg < 270) {
+        const fromWest = 270 - roundedDeg;
+        const fromSouth = roundedDeg - 180;
+        return {
+          westStr: `B ${fromWest}° S (W ${fromWest}° S)`,
+          westDesc: `${fromWest}° DARI BARAT KE ARAH SELATAN`,
+          northStr: `S ${fromSouth}° B (S ${fromSouth}° W)`,
+          northDesc: `${fromSouth}° DARI SELATAN KE ARAH BARAT`,
+          guide: `DARI ARAH BARAT (270°), PUTAR ${fromWest}° KE ARAH SELATAN.`
+        };
+      } else if (roundedDeg >= 90 && roundedDeg < 180) {
+        const fromEast = roundedDeg - 90;
+        const fromSouth = 180 - roundedDeg;
+        return {
+          westStr: `T ${fromEast}° S (E ${fromEast}° S)`,
+          westDesc: `${fromEast}° DARI TIMUR KE ARAH SELATAN`,
+          northStr: `S ${fromSouth}° T (S ${fromSouth}° E)`,
+          northDesc: `${fromSouth}° DARI SELATAN KE ARAH TIMUR`,
+          guide: `DARI ARAH TIMUR (90°), PUTAR ${fromEast}° KE ARAH SELATAN.`
+        };
+      } else {
+        const fromNorth = roundedDeg;
+        const fromEast = 90 - roundedDeg;
+        return {
+          westStr: `T ${fromEast}° U (E ${fromEast}° N)`,
+          westDesc: `${fromEast}° DARI TIMUR KE ARAH UTARA`,
+          northStr: `U ${fromNorth}° T (N ${fromNorth}° E)`,
+          northDesc: `${fromNorth}° DARI UTARA KE ARAH TIMUR`,
+          guide: `DARI ARAH UTARA (0°), PUTAR ${fromNorth}° KE ARAH TIMUR.`
+        };
+      }
+    }
+
+    /**
+     * Menampilkan notifikasi toast di halaman (tanpa alert)
+     */
+    function showToast(message, type = "info") {
+      const toast = document.getElementById("statusToast");
+      toast.textContent = message;
+      toast.classList.remove(
+        "hidden",
+        "bg-emerald-950/90",
+        "border-emerald-500/40",
+        "text-emerald-200",
+        "bg-amber-950/90",
+        "border-amber-500/40",
+        "text-amber-200",
+        "bg-rose-950/90",
+        "border-rose-500/40",
+        "text-rose-200"
+      );
+
+      if (type === "success") {
+        toast.classList.add("bg-emerald-950/90", "border-emerald-500/40", "text-emerald-200");
+      } else if (type === "error") {
+        toast.classList.add("bg-rose-950/90", "border-rose-500/40", "text-rose-200");
+      } else {
+        toast.classList.add("bg-amber-950/90", "border-amber-500/40", "text-amber-200");
+      }
+
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 4500);
+    }
+
+    /**
+     * Membuat garis skala derajat 0-360 pada kompas SVG
+     */
+    function buildCompassTicks() {
+      const ticksGroup = document.getElementById("compassTicks");
+      let svgContent = "";
+      for (let deg = 0; deg < 360; deg += 5) {
+        const isMajor = deg % 30 === 0;
+        const isMedium = deg % 10 === 0;
+        const rOuter = 156;
+        const rInner = isMajor ? 142 : isMedium ? 147 : 151;
+        const strokeWidth = isMajor ? 2 : 1;
+        const strokeColor = deg === 0 ? "#ef4444" : isMajor ? "#94a3b8" : "#334155";
+
+        const rad = toRad(deg - 90);
+        const x1 = 180 + rOuter * Math.cos(rad);
+        const y1 = 180 + rOuter * Math.sin(rad);
+        const x2 = 180 + rInner * Math.cos(rad);
+        const y2 = 180 + rInner * Math.sin(rad);
+
+        svgContent += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />`;
+      }
+      ticksGroup.innerHTML = svgContent;
+    }
+
+    /**
+     * Memperbarui seluruh tampilan UI dengan lokasi & hasil hisab terbaru
+     */
+    function updateDisplay(locationObj) {
+      currentLocation = locationObj;
+      const result = calculateQibla(locationObj.lat, locationObj.lon);
+      currentRoundedAzimuth = result.rounded;
+
+      // Update input koordinat manual agar sinkron
+      document.getElementById("inputLat").value = locationObj.lat.toFixed(4);
+      document.getElementById("inputLon").value = locationObj.lon.toFixed(4);
+
+      // Update badge kategori wilayah
+      const badgeEl = document.getElementById("outCategoryBadge");
+      if (locationObj.priority) {
+        badgeEl.textContent = "WILAYAH PRIORITAS BANTEN";
+        badgeEl.className = "inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-amber-400/15 text-amber-300 border border-amber-400/30 mb-1.5";
+      } else if (locationObj.isCustom) {
+        badgeEl.textContent = "KOORDINAT KHUSUS / GPS";
+        badgeEl.className = "inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-sky-400/15 text-sky-300 border border-sky-400/30 mb-1.5";
+      } else {
+        badgeEl.textContent = `PROVINSI ${locationObj.province}`;
+        badgeEl.className = "inline-block text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-lg bg-emerald-400/15 text-emerald-300 border border-emerald-400/30 mb-1.5";
+      }
+
+      // Nama lokasi & koordinat
+      document.getElementById("outLocationName").textContent =
+        locationObj.province && !locationObj.name.includes(locationObj.province)
+          ? `${locationObj.name}, ${locationObj.province}`
+          : locationObj.name;
+
+      const latDir = locationObj.lat < 0 ? "LS" : "LU";
+      const lonDir = locationObj.lon >= 0 ? "BT" : "BB";
+      document.getElementById("outCoordinatesText").textContent =
+        `KOORDINAT: ${Math.abs(locationObj.lat).toFixed(4)}° ${latDir}, ${Math.abs(locationObj.lon).toFixed(4)}° ${lonDir}`;
+
+      // Angka utama yang sudah dibulatkan
+      document.getElementById("outRoundedDegree").textContent = `${result.rounded}°`;
+      document.getElementById("compassCenterDeg").textContent = `${result.rounded}°`;
+      document.getElementById("outExactDecimal").textContent =
+        `NILAI PRESISI ASLI: ${result.exact.toFixed(2)}° (DIBULATKAN KE ${result.rounded}°)`;
+
+      // Arah mata angin & panduan
+      const cardinal = getCardinalInfo(result.rounded);
+      const quad = getQuadrantFormats(result.rounded);
+
+      document.getElementById("outCardinalDirection").textContent = cardinal;
+      document.getElementById("outPracticalGuide").textContent = quad.guide;
+
+      // Skala 2-digit (contoh 295 -> 29)
+      const twoDigit = Math.floor(result.rounded / 10)
+        .toString()
+        .padStart(2, "0");
+      const rangeStart = parseInt(twoDigit, 10) * 10;
+      const rangeEnd = rangeStart + 9;
+      document.getElementById("outTwoDigit").textContent =
+        `${twoDigit} (RENTANG ${rangeStart}°–${rangeEnd}°)`;
+
+      // Kuadran 1-90 derajat
+      document.getElementById("outQuadrantWest").textContent = quad.westStr;
+      document.getElementById("outQuadrantWestDesc").textContent = quad.westDesc;
+      document.getElementById("outQuadrantNorth").textContent = quad.northStr;
+      document.getElementById("outQuadrantNorthDesc").textContent = quad.northDesc;
+
+      // Jarak ke Ka'bah
+      document.getElementById("outDistanceKm").textContent =
+        `${result.distanceKm.toLocaleString("id-ID")} KM`;
+
+      // Putar jarum qiblat pada kompas visual
+      const needleGroup = document.getElementById("qiblaNeedleGroup");
+      needleGroup.style.transform = `rotate(${result.rounded}deg)`;
+    }
+
+    /**
+     * Mengisi dropdown kota dengan pengelompokan Wilayah Prioritas Banten di paling atas
+     */
+    function populateCityDropdown(filterText = "") {
+      const select = document.getElementById("citySelect");
+      const query = filterText.trim().toUpperCase();
+
+      const filtered = INDONESIA_LOCATIONS.filter((loc) => {
+        if (!query) return true;
+        return (
+          loc.name.toUpperCase().includes(query) ||
+          loc.province.toUpperCase().includes(query)
+        );
+      });
+
+      document.getElementById("cityCountBadge").textContent = filtered.length;
+      select.innerHTML = "";
+
+      if (filtered.length === 0) {
+        const emptyOpt = document.createElement("option");
+        emptyOpt.textContent = "WILAYAH TIDAK DITEMUKAN — GUNAKAN KOORDINAT MANUAL";
+        emptyOpt.disabled = true;
+        select.appendChild(emptyOpt);
+        return;
+      }
+
+      const bantenItems = filtered.filter((l) => l.priority);
+      const otherItems = filtered.filter((l) => !l.priority);
+
+      if (bantenItems.length > 0) {
+        const groupBanten = document.createElement("optgroup");
+        groupBanten.label = "★ WILAYAH PRIORITAS (SERANG & BANTEN)";
+        bantenItems.forEach((loc) => {
+          const calc = calculateQibla(loc.lat, loc.lon);
+          const opt = document.createElement("option");
+          opt.value = loc.id;
+          opt.textContent = `${loc.name} — ${calc.rounded}°`;
+          if (loc.id === currentLocation.id) opt.selected = true;
+          groupBanten.appendChild(opt);
+        });
+        select.appendChild(groupBanten);
+      }
+
+      if (otherItems.length > 0) {
+        const groupOther = document.createElement("optgroup");
+        groupOther.label = "SELURUH PROVINSI DI INDONESIA";
+        otherItems.forEach((loc) => {
+          const calc = calculateQibla(loc.lat, loc.lon);
+          const opt = document.createElement("option");
+          opt.value = loc.id;
+          opt.textContent = `${loc.name} (${loc.province}) — ${calc.rounded}°`;
+          if (loc.id === currentLocation.id) opt.selected = true;
+          groupOther.appendChild(opt);
+        });
+        select.appendChild(groupOther);
+      }
+    }
+
+    /**
+     * Membuat tombol pintasan cepat untuk area utama Banten
+     */
+    function renderBantenQuickButtons() {
+      const container = document.getElementById("bantenQuickButtons");
+      const quickIds = [
+        { id: "serang-kota", label: "SERANG (295°)" },
+        { id: "pandeglang", label: "PANDEGLANG (295°)" },
+        { id: "cilegon", label: "CILEGON (295°)" },
+        { id: "lebak", label: "LEBAK (295°)" },
+        { id: "tangerang-kota", label: "TANGERANG (295°)" },
+        { id: "pandeglang-labuan", label: "LABUAN (296°)" }
+      ];
+
+      container.innerHTML = "";
+      quickIds.forEach((item) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = item.label;
+        btn.className =
+          "px-3 py-1.5 rounded-xl text-[11px] font-extrabold uppercase bg-slate-950 hover:bg-emerald-900/60 text-slate-200 hover:text-amber-300 border border-slate-700 hover:border-amber-400/40 transition cursor-pointer";
+        btn.addEventListener("click", () => {
+          const found = INDONESIA_LOCATIONS.find((l) => l.id === item.id);
+          if (found) {
+            document.getElementById("searchCityInput").value = "";
+            document.getElementById("btnClearSearch").classList.add("hidden");
+            populateCityDropdown("");
+            document.getElementById("citySelect").value = found.id;
+            updateDisplay(found);
+          }
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    /**
+     * Mengisi tabel ringkasan perbandingan wilayah Banten & Indonesia
+     */
+    function renderReferenceTable() {
+      const tbody = document.getElementById("referenceTableBody");
+      const sampleIds = [
+        "serang-kota",
+        "serang-anyer",
+        "pandeglang",
+        "pandeglang-labuan",
+        "cilegon",
+        "lebak",
+        "tangerang-kota",
+        "jakarta",
+        "bandung",
+        "yogyakarta",
+        "surabaya",
+        "banda-aceh",
+        "makassar",
+        "jayapura"
+      ];
+
+      tbody.innerHTML = "";
+      sampleIds.forEach((id) => {
+        const loc = INDONESIA_LOCATIONS.find((l) => l.id === id);
+        if (!loc) return;
+        const calc = calculateQibla(loc.lat, loc.lon);
+        const quad = getQuadrantFormats(calc.rounded);
+
+        const tr = document.createElement("tr");
+        tr.className = loc.priority
+          ? "bg-emerald-950/25 hover:bg-emerald-900/40 text-white cursor-pointer transition"
+          : "hover:bg-slate-800/60 text-slate-300 cursor-pointer transition";
+
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-extrabold ${loc.priority ? "text-amber-300" : "text-white"}">
+            ${loc.priority ? "★ " : ""}${loc.name}
+          </td>
+          <td class="py-3 px-4 text-slate-400">${loc.province}</td>
+          <td class="py-3 px-4 text-center">
+            <span class="inline-block px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 font-black">
+              ${calc.rounded}°
+            </span>
+          </td>
+          <td class="py-3 px-4 text-center text-slate-300">${quad.westStr}</td>
+        `;
+
+        tr.addEventListener("click", () => {
+          document.getElementById("searchCityInput").value = "";
+          document.getElementById("btnClearSearch").classList.add("hidden");
+          populateCityDropdown("");
+          document.getElementById("citySelect").value = loc.id;
+          updateDisplay(loc);
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        tbody.appendChild(tr);
+      });
+    }
+
+    /**
+     * Handler sensor orientasi kompas perangkat mobile
+     */
+    function handleOrientation(event) {
+      if (!isSensorActive) return;
+      let heading = null;
+
+      if (typeof event.webkitCompassHeading === "number") {
+        heading = event.webkitCompassHeading;
+      } else if (event.alpha !== null) {
+        heading = 360 - event.alpha;
+      }
+
+      if (heading !== null && !isNaN(heading)) {
+        deviceHeading = heading;
+        const dialGroup = document.getElementById("compassDialGroup");
+        dialGroup.style.transform = `rotate(${-deviceHeading}deg)`;
+      }
+    }
+
+    async function toggleDeviceCompass() {
+      const btnLabel = document.getElementById("sensorBtnLabel");
+      const sensorDot = document.getElementById("sensorDot");
+      const dialGroup = document.getElementById("compassDialGroup");
+
+      if (isSensorActive) {
+        isSensorActive = false;
+        window.removeEventListener("deviceorientation", handleOrientation, true);
+        window.removeEventListener("deviceorientationabsolute", handleOrientation, true);
+        dialGroup.style.transform = "rotate(0deg)";
+        btnLabel.textContent = "SENSOR KOMPAS HP: OFF";
+        sensorDot.className = "w-2 h-2 rounded-full bg-slate-500";
+        showToast("SENSOR KOMPAS HP DINONAKTIFKAN.", "info");
+        return;
+      }
+
+      if (typeof DeviceOrientationEvent === "undefined") {
+        showToast("PERANGKAT INI TIDAK MENDUKUNG SENSOR KOMPAS OTOMATIS.", "error");
+        return;
+      }
+
+      try {
+        if (typeof DeviceOrientationEvent.requestPermission === "function") {
+          const response = await DeviceOrientationEvent.requestPermission();
+          if (response !== "granted") {
+            showToast("IZIN SENSOR KOMPAS DITOLAK OLEH PENGGUNA.", "error");
+            return;
+          }
+        }
+
+        isSensorActive = true;
+        window.addEventListener("deviceorientationabsolute", handleOrientation, true);
+        window.addEventListener("deviceorientation", handleOrientation, true);
+        btnLabel.textContent = "SENSOR KOMPAS HP: ON";
+        sensorDot.className = "w-2 h-2 rounded-full bg-emerald-400 animate-ping";
+        showToast("SENSOR KOMPAS AKTIF. PUTAR HP HINGGA JARUM EMAS LURUS KE ATAS.", "success");
+      } catch (err) {
+        showToast("GAGAL MENGAKTIFKAN SENSOR KOMPAS PERANGKAT.", "error");
+      }
+    }
+
+    /**
+     * Inisialisasi seluruh event listener saat dokumen siap
+     */
+    window.addEventListener("DOMContentLoaded", () => {
+      buildCompassTicks();
+      renderBantenQuickButtons();
+      populateCityDropdown("");
+      renderReferenceTable();
+
+      // Set default ke Kota Serang, Banten (295°)
+      updateDisplay(INDONESIA_LOCATIONS[0]);
+
+      // Event pencarian kota
+      const searchInput = document.getElementById("searchCityInput");
+      const clearBtn = document.getElementById("btnClearSearch");
+
+      searchInput.addEventListener("input", (e) => {
+        const val = e.target.value;
+        clearBtn.classList.toggle("hidden", val.length === 0);
+        populateCityDropdown(val);
+
+        // Otomatis pilih hasil teratas saat mengetik
+        const select = document.getElementById("citySelect");
+        if (select.value) {
+          const matched = INDONESIA_LOCATIONS.find((l) => l.id === select.value);
+          if (matched) updateDisplay(matched);
+        }
+      });
+
+      clearBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        clearBtn.classList.add("hidden");
+        populateCityDropdown("");
+        updateDisplay(currentLocation);
+      });
+
+      // Event perubahan dropdown kota
+      document.getElementById("citySelect").addEventListener("change", (e) => {
+        const selected = INDONESIA_LOCATIONS.find((l) => l.id === e.target.value);
+        if (selected) updateDisplay(selected);
+      });
+
+      // Tombol kembali cepat ke Serang (295°)
+      document.getElementById("btnResetSerang").addEventListener("click", () => {
+        searchInput.value = "";
+        clearBtn.classList.add("hidden");
+        populateCityDropdown("");
+        const serang = INDONESIA_LOCATIONS[0];
+        document.getElementById("citySelect").value = serang.id;
+        updateDisplay(serang);
+        showToast("ACUAN DIKEMBALIKAN KE KOTA SERANG, BANTEN (295°).", "success");
+      });
+
+      // Tombol GPS Lokasi Saya
+      document.getElementById("btnGpsLocation").addEventListener("click", () => {
+        if (!navigator.geolocation) {
+          showToast("BROWSER TIDAK MENDUKUNG FITUR GPS.", "error");
+          return;
+        }
+
+        showToast("MENDETEKSI KOORDINAT GPS LOKASI ANDA...", "info");
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude, longitude } = pos.coords;
+            const customLoc = {
+              id: "gps-current",
+              name: "LOKASI GPS SAYA",
+              province: "INDONESIA",
+              lat: latitude,
+              lon: longitude,
+              priority: false,
+              isCustom: true
+            };
+            updateDisplay(customLoc);
+            showToast(
+              `LOKASI GPS DITEMUKAN! ARAH KOMPAS DIBULATKAN: ${currentRoundedAzimuth}°.`,
+              "success"
+            );
+          },
+          () => {
+            showToast("GAGAL MENGAKSES GPS. PASTIKAN IZIN LOKASI AKTIF.", "error");
+          },
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+
+      // Tombol Hitung Koordinat Manual
+      document.getElementById("btnCalculateCustom").addEventListener("click", () => {
+        const latVal = parseFloat(document.getElementById("inputLat").value);
+        const lonVal = parseFloat(document.getElementById("inputLon").value);
+
+        if (isNaN(latVal) || isNaN(lonVal) || latVal < -90 || latVal > 90 || lonVal < -180 || lonVal > 180) {
+          showToast("MASUKKAN ANGKA LINTANG (-90 S/D 90) DAN BUJUR (-180 S/D 180) YANG VALID.", "error");
+          return;
+        }
+
+        const manualLoc = {
+          id: "manual-coord",
+          name: "KOORDINAT INPUT MANUAL",
+          province: "INDONESIA",
+          lat: latVal,
+          lon: lonVal,
+          priority: false,
+          isCustom: true
+        };
+        updateDisplay(manualLoc);
+        showToast(`PERHITUNGAN SELESAI: ARAH KOMPAS BULAT ${currentRoundedAzimuth}°.`, "success");
+      });
+
+      // Tombol Sensor Kompas HP
+      document.getElementById("btnDeviceCompass").addEventListener("click", toggleDeviceCompass);
+    });
+  </script>
+</body>
+</html>
